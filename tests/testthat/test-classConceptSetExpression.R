@@ -183,6 +183,22 @@ test_that("simple examples of concept set", {
   expect_identical(x, x |> dplyr::as_tibble() |> newConceptSetExpression())
 })
 
+test_that("concept set expressions can be selected and renamed", {
+  codes <- newConceptSetExpression(list(
+    a_one = dplyr::tibble(concept_id = 1L, descendants = TRUE),
+    a_two = dplyr::tibble(concept_id = 2L, excluded = TRUE),
+    b = dplyr::tibble(concept_id = 3L, mapped = TRUE)
+  ))
+
+  expect_identical(codes[dplyr::starts_with("a_")], codes[c("a_one", "a_two")])
+  expected <- codes["b"]
+  names(expected) <- "new"
+  expect_identical(codes[c("new" = "b")], expected)
+  expect_identical(codes[c(TRUE, FALSE, FALSE)], codes[1])
+  expect_identical(codes[], codes)
+  expect_identical(codes[dplyr::starts_with("missing")], codes[integer()])
+})
+
 test_that("newConceptSetExpression checks concept ids against cdm concept table", {
   cdm <- mockCdmWithConcept(c(1L, 2L, 3L))
 

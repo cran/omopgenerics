@@ -17,7 +17,8 @@
 #' `summarised_result` object constructor
 #'
 #' @param x Table.
-#' @param settings Settings for the summarised_result object.
+#' @param settings Settings for the summarised_result object. Apart from the
+#' required `result_id`, settings must not use summarised_result column names.
 #' @param .softValidation Whether validation errors should be reported as
 #' warnings where possible.
 #'
@@ -142,6 +143,9 @@ createSettings <- function(x, settings) {
     dplyr::select(
       "result_id", "estimate_name", "estimate_type", "estimate_value"
     )
+  validateSettingsNames(c(
+    setdiff(colnames(set$provided), "result_id"), setLong$estimate_name
+  ))
   if (nrow(setLong) > 0) {
     if (any(unique(setLong$estimate_type) != "character")) {
       notCharacter <- setLong$estimate_name[setLong$estimate_type != "character"]
@@ -288,6 +292,7 @@ validateResultSettings <- function(set, call) {
     "{.var result_id} must be part of settings attribute." |>
       cli::cli_abort(call = call)
   }
+  validateSettingsNames(setdiff(colnames(set), "result_id"), call = call)
   types <- variableTypes(set)
   if (types$variable_type[types$variable_name == "result_id"] != "integer") {
     "{.var result_id} must be {.cls integer} in settings attribute." |>
@@ -301,12 +306,26 @@ validateResultSettings <- function(set, call) {
       cli::cli_abort(call = call)
   }
   if (length(set$result_id) != length(unique(set$result_id))) {
-    "{.var result_id} must be unique in settings attribute." |>
-      cli::cli_abort(call = call)
+    duplicatedIds <- set$result_id[duplicated(set$result_id)] |>
+      unique()
+    cli::cli_abort(c(
+      "Each {.var result_id} must be unique in the {.var settings} attribute.",
+      "x" = "Duplicated values: {.val {duplicatedIds}}.",
+      "i" = "Keep one settings row for each {.var result_id}."
+    ), call = call)
   }
   if (nrow(set) != nrow(dplyr::distinct(dplyr::select(set, !"result_id")))) {
-    "Each {.var result_id} must be unique and contain a unique set of {.pkg settings}." |>
-      cli::cli_abort(call = call)
+    duplicatedIds <- set |>
+      dplyr::group_by(dplyr::across(!"result_id")) |>
+      dplyr::filter(dplyr::n() > 1L) |>
+      dplyr::ungroup() |>
+      dplyr::pull("result_id") |>
+      unique()
+    cli::cli_abort(c(
+      "Each unique combination of {.pkg settings} must have one {.var result_id}.",
+      "x" = "The following {.var result_id} values have identical settings: {.val {duplicatedIds}}.",
+      "i" = "Use one {.var result_id} per unique settings combination."
+    ), call = call)
   }
   # tidy names
   tidyGroup <- extractColumns(set, "group")
@@ -316,6 +335,14 @@ validateResultSettings <- function(set, call) {
   reportOverlap(tidyGroup, tidyAdditional, "group", "additional", call)
   reportOverlap(tidyStrata, tidyAdditional, "strata", "additional", call)
 
+  invisible()
+}
+validateSettingsNames <- function(columns, call = parent.frame()) {
+  reserved <- intersect(columns, resultColumns("summarised_result"))
+  if (length(reserved) > 0) {
+    "{.var {reserved}} {?is/are} reserved for summarised_result columns and cannot be used in settings." |>
+      cli::cli_abort(call = call)
+  }
   invisible()
 }
 nameLevelSeparator <- function() {

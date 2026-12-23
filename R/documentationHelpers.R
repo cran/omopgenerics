@@ -150,7 +150,8 @@ NULL
 
 #' Helper for consistent documentation of empty arguments.
 #'
-#' @param empty Whether it can be empty.
+#' @param empty Whether zero elements or rows are allowed. If `FALSE` and no
+#' size constraint is supplied, at least one element or row is required.
 #'
 #' @name emptyDoc
 #' @keywords internal
@@ -183,10 +184,13 @@ NULL
 #' Helper for consistent documentation of assertion functions.
 #'
 #' @param x Variable to check.
-#' @param length Required length. If `NULL` length is not checked.
+#' @param length Required length or an inclusive range of lengths. A single
+#' value requires an exact length; two values specify the minimum and maximum
+#' allowed lengths. If `NULL`, length is not checked.
 #' @param na Whether it can contain NA values.
 #' @param null Whether it can be NULL.
-#' @param empty Whether it can be empty.
+#' @param empty Whether zero elements or rows are allowed. If `FALSE` and no
+#' size constraint is supplied, at least one element or row is required.
 #' @param unique Whether it has to contain unique elements.
 #' @param named Whether it has to be named.
 #' @param nm Name to use in error messages. Defaults to the expression supplied

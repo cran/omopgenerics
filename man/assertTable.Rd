@@ -25,24 +25,27 @@ assertTable(
 \item{class}{A class that the table must have: "tbl", "data.frame", "tbl_sql",
 ...}
 
-\item{numberColumns}{Number of columns that it has to contain.}
+\item{numberColumns}{A single value for the exact number of columns, or two
+values for the inclusive minimum and maximum number of columns.}
 
-\item{numberRows}{Number of rows that it has to contain.}
+\item{numberRows}{A single value for the exact number of rows, or two values
+for the inclusive minimum and maximum number of rows.}
 
 \item{columns}{Name of the columns required.}
 
 \item{allowExtraColumns}{Whether extra columns are allowed.}
 
-\item{null}{Whether it can be NULL.}
+\item{null}{Whether it can be \code{NULL}.}
 
-\item{empty}{Whether it can be empty.}
+\item{empty}{Whether zero elements or rows are allowed. If \code{FALSE} and no
+size constraint is supplied, at least one element or row is required.}
 
 \item{unique}{Whether it has to contain unique rows.}
 
 \item{nm}{Name to use in error messages. Defaults to the expression supplied
 to \code{x}.}
 
-\item{call}{Call argument that will be passed to \code{cli}.}
+\item{call}{Call argument passed to \code{cli} functions.}
 
 \item{msg}{Custom error message.}
 }

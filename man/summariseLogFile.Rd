@@ -7,7 +7,8 @@
 \usage{
 summariseLogFile(
   logFile = getOption("omopgenerics.logFile"),
-  cdmName = "unknown"
+  cdmName = "unknown",
+  exportMessage = "Exporting log file"
 )
 }
 \arguments{
@@ -15,6 +16,9 @@ summariseLogFile(
 \code{createLogFile()}.}
 
 \item{cdmName}{Name of the cdm for the \code{summarised_result} object.}
+
+\item{exportMessage}{String with the final message of log file export. \emph{cli}
+expressions in braces are evaluated in the calling environment.}
 }
 \value{
 A \code{summarised_result} with the information from the log file.

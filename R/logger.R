@@ -3,6 +3,8 @@
 #'
 #' @param logFile File path to write logging messages. You can use '\{date\}'
 #' and '\{time\}' to add the date and time in the log file name.
+#' @param startMessage String with the initial message of log file creation.
+#' *cli* expressions in braces are evaluated in the calling environment.
 #'
 #' @return Invisible TRUE if logger was created correctly.
 #' @export
@@ -23,9 +25,11 @@
 #'
 #' tidy(res)
 #'
-createLogFile <- function(logFile = here::here("log_{date}_{time}")) {
+createLogFile <- function(logFile = here::here("log_{date}_{time}"),
+                          startMessage = "Log file created") {
   # input check
   assertCharacter(logFile, length = 1)
+  assertCharacter(startMessage, length = 1)
 
   # check overwrite
   if (!is.null(getOption("omopgenerics.logFile"))) {
@@ -42,7 +46,7 @@ createLogFile <- function(logFile = here::here("log_{date}_{time}")) {
   }
 
   # create logger file
-  createLogger(logFile)
+  createLogger(logFile, startMessage, .envir = parent.frame())
 
   # store logger file in options
   options("omopgenerics.logFile" = logFile)
@@ -54,10 +58,15 @@ createLogFile <- function(logFile = here::here("log_{date}_{time}")) {
 #'
 #' The message is written to the logFile and displayed in the console, if
 #' `logFile` does not exist the message is only displayed in the console.
-#' cli formatting is preserved in the console and removed from the text file.
+#' *cli* formatting is preserved in the console and removed from the text file.
 #'
-#' @param message Message to log. cli expressions in braces are evaluated in
+#' @param message Message to log. *cli* expressions in braces are evaluated in
 #' the calling environment.
+#' @param logLevel Optional label for the log file: "INFO", "ERROR", "WARN",
+#' or a non-negative integerish number, rounded to the nearest integer. Numeric
+#' levels are written as `M-01`, `M-02`, etc. Named levels add a symbol to the
+#' console output; all levels are displayed as messages, without filtering or
+#' signalling warnings or errors.
 #' @param logFile File path to write logging messages. Create a logFile with
 #' `createLogFile()`.
 #'
@@ -86,16 +95,27 @@ createLogFile <- function(logFile = here::here("log_{date}_{time}")) {
 #' tidy(res)
 #'
 logMessage <- function(message = "Start logging file",
+                       logLevel = NULL,
                        logFile = getOption("omopgenerics.logFile")) {
   # input check
   assertCharacter(message, length = 1)
   assertCharacter(logFile, length = 1, null = TRUE)
-
-  # evaluate cli expressions
-  message <- cli::format_inline(message, .envir = parent.frame())
+  logLevel <- validateLogLevel(logLevel)
 
   # write message
-  writeMessage(message, logFile)
+  writeMessage(message, logFile, logLevel, .envir = parent.frame())
+}
+validateLogLevel <- function(logLevel, call = parent.frame()) {
+  msg <- "`logLevel` must either be 'INFO', 'ERROR', or 'WARN'; or a numeric (integer)."
+  if (is.character(logLevel)) {
+    assertChoice(logLevel, choices = c("INFO", "ERROR", "WARN"), length = 1, call = call)
+  } else if (is.numeric(logLevel)) {
+    assertNumeric(logLevel, integerish = TRUE, length = 1, min = 0, call = call)
+    logLevel <- sprintf("M-%02i", round(logLevel))
+  } else if (!is.null(logLevel)) {
+    cli::cli_abort(c(x = msg), call = call)
+  }
+  return(logLevel)
 }
 
 #' Summarise and extract the information of a log file into a
@@ -104,8 +124,11 @@ logMessage <- function(message = "Start logging file",
 #' @param logFile File path to the log file to summarise. Create a logFile with
 #' `createLogFile()`.
 #' @param cdmName Name of the cdm for the `summarised_result` object.
+#' @param exportMessage String with the final message of log file export. *cli*
+#' expressions in braces are evaluated in the calling environment.
 #'
 #' @return A `summarised_result` with the information from the log file.
+#'
 #' @export
 #'
 #' @examples
@@ -125,16 +148,19 @@ logMessage <- function(message = "Start logging file",
 #' tidy(res)
 #'
 summariseLogFile <- function(logFile = getOption("omopgenerics.logFile"),
-                             cdmName = "unknown") {
+                             cdmName = "unknown",
+                             exportMessage = "Exporting log file") {
   # input check
   assertCharacter(logFile, length = 1)
   assertCharacter(cdmName, length = 1)
+  assertCharacter(exportMessage, length = 1)
+
   if (!file.exists(logFile)) {
     cli::cli_abort(c(x = "logFile ({logFile}) does not exist."))
   }
 
   # record exporting
-  writeMessage("Exporting log file", logFile)
+  writeMessage(exportMessage, logFile, "INFO", .envir = parent.frame())
 
   # read
   x <- readLines(logFile)
@@ -142,9 +168,12 @@ summariseLogFile <- function(logFile = getOption("omopgenerics.logFile"),
   # extract messages
   x <- x |>
     purrr::map(\(x) {
+      message <- stringr::str_extract(x, "(?<=\\] - ).*")
+      levelPattern <- "^\\[(INFO|ERROR|WARN|M-[0-9]+)\\] - "
       dplyr::tibble(
         date_time = stringr::str_extract(x, "(?<=\\[).*?(?=\\])"),
-        variable_name = stringr::str_extract(x, "(?<=\\] - ).*")
+        variable_name = stringr::str_remove(message, levelPattern),
+        variable_level = stringr::str_match(message, levelPattern)[, 2]
       )
     }) |>
     dplyr::bind_rows(.id = "log_id") |>
@@ -160,7 +189,6 @@ summariseLogFile <- function(logFile = getOption("omopgenerics.logFile"),
   x |>
     dplyr::mutate(
       cdm_name = .env$cdmName,
-      variable_level = NA_character_,
       package_name = "omopgenerics",
       package_version = as.character(utils::packageVersion("omopgenerics")),
       result_type = "summarise_log_file"
@@ -172,7 +200,7 @@ summariseLogFile <- function(logFile = getOption("omopgenerics.logFile"),
     )
 }
 
-createLogger <- function(logFile) {
+createLogger <- function(logFile, startMessage, .envir) {
   # delete if logFile exists
   if (file.exists(logFile)) {
     c("!" = "Deleting prior existing log file: {.path {logFile}}.") |>
@@ -183,19 +211,38 @@ createLogger <- function(logFile) {
   # create logFile
   cli::cli_inform(c(i = "Creating log file: {.path {logFile}}."))
   file.create(logFile)
-  writeMessage("Log file created", logFile)
+  writeMessage(startMessage, logFile, "INFO", .envir = .envir)
 }
-writeMessage <- function(message, logFile) {
+writeMessage <- function(message, logFile, logLevel, .envir = parent.frame()) {
+  # evaluate cli expressions
+  message <- cli::format_inline(message, .envir = .envir)
+
   time <- format(Sys.time(), "[%Y-%m-%d %H:%M:%S]")
 
   # display message
-  cli::cli_inform("{.pkg {time}} - {message}")
+  displayMessage <- "{.pkg {time}} - {message}"
+  if (!is.null(logLevel)) {
+    nm <- switch(
+      logLevel,
+      "INFO" = "i",
+      "WARN" = "!",
+      "ERROR" = "x",
+      NULL
+    )
+  } else {
+    nm <- NULL
+  }
+  displayMessage <- rlang::set_names(x = displayMessage, nm = nm)
+  cli::cli_inform(message = displayMessage)
 
   # logFile exists report it
   if (is.null(logFile)) {
     invisible(FALSE)
   } else if (file.exists(logFile)) {
-    message <- paste0(time, " - ", cli::ansi_strip(message))
+    if (!is.null(logLevel)) {
+      logLevel <- paste0("[", logLevel, "] - ")
+    }
+    message <- paste0(time, " - ", logLevel, cli::ansi_strip(message))
     con <- file(logFile, open = "a")
     writeLines(text = message, con = con)
     close(con)

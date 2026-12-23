@@ -6,12 +6,19 @@
 \usage{
 logMessage(
   message = "Start logging file",
+  logLevel = NULL,
   logFile = getOption("omopgenerics.logFile")
 )
 }
 \arguments{
-\item{message}{Message to log. cli expressions in braces are evaluated in
+\item{message}{Message to log. \emph{cli} expressions in braces are evaluated in
 the calling environment.}
+
+\item{logLevel}{Optional label for the log file: "INFO", "ERROR", "WARN",
+or a non-negative integerish number, rounded to the nearest integer. Numeric
+levels are written as \code{M-01}, \code{M-02}, etc. Named levels add a symbol to the
+console output; all levels are displayed as messages, without filtering or
+signalling warnings or errors.}
 
 \item{logFile}{File path to write logging messages. Create a logFile with
 \code{createLogFile()}.}
@@ -22,7 +29,7 @@ Invisible TRUE if the logging message is written to a log file.
 \description{
 The message is written to the logFile and displayed in the console, if
 \code{logFile} does not exist the message is only displayed in the console.
-cli formatting is preserved in the console and removed from the text file.
+\emph{cli} formatting is preserved in the console and removed from the text file.
 }
 \examples{
 library(dplyr)

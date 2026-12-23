@@ -4,11 +4,17 @@
 \alias{createLogFile}
 \title{Create a log file}
 \usage{
-createLogFile(logFile = here::here("log_{date}_{time}"))
+createLogFile(
+  logFile = here::here("log_{date}_{time}"),
+  startMessage = "Log file created"
+)
 }
 \arguments{
 \item{logFile}{File path to write logging messages. You can use '\{date\}'
 and '\{time\}' to add the date and time in the log file name.}
+
+\item{startMessage}{String with the initial message of log file creation.
+\emph{cli} expressions in braces are evaluated in the calling environment.}
 }
 \value{
 Invisible TRUE if logger was created correctly.

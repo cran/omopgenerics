@@ -18,7 +18,8 @@ validateNewColumn(
 
 \item{column}{Character vector with the name(s) of the new column(s).}
 
-\item{empty}{Whether it can be empty.}
+\item{empty}{Whether zero elements or rows are allowed. If \code{FALSE} and no
+size constraint is supplied, at least one element or row is required.}
 
 \item{validation}{How to perform validation: "error", "warning".}
 

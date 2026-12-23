@@ -14,10 +14,11 @@ test_that("basic logger functionality", {
 
   expect_identical(
     tidy(res) |>
-      dplyr::select("log_id", "variable_name"),
+      dplyr::select("log_id", "variable_name", "variable_level"),
     dplyr::tibble(
       log_id = c("1", "2", "3"),
-      variable_name = c("Log file created", "Start analysis", "Exporting log file")
+      variable_name = c("Log file created", "Start analysis", "Exporting log file"),
+      variable_level = c("INFO", NA_character_, "INFO")
     )
   )
 
@@ -35,6 +36,40 @@ test_that("basic logger functionality", {
   expect_false(logMessage("gjkd"))
 
   expect_error(summariseLogFile())
+})
+
+test_that("log levels are validated and summarised", {
+  logFile <- tempfile(fileext = ".txt")
+  expect_true(file.create(logFile))
+  withr::defer(unlink(logFile))
+
+  expect_true(logMessage("Legacy message", logFile = logFile))
+  expect_true(logMessage("Warning", "WARN", logFile = logFile))
+  expect_true(logMessage("Detail", 2, logFile = logFile))
+  expect_true(logMessage("Rounded", 1 + 1e-9, logFile = logFile))
+  expect_error(logMessage("Invalid", "DEBUG", logFile = logFile))
+  expect_error(logMessage("Invalid", -1, logFile = logFile))
+  expect_error(logMessage("Invalid", 1.5, logFile = logFile))
+  expect_error(logMessage("Invalid", NA_character_, logFile = logFile))
+
+  expect_identical(
+    tidy(summariseLogFile(logFile)) |>
+      dplyr::select("variable_name", "variable_level"),
+    dplyr::tibble(
+      variable_name = c("Legacy message", "Warning", "Detail", "Rounded", "Exporting log file"),
+      variable_level = c(NA_character_, "WARN", "M-02", "M-01", "INFO")
+    )
+  )
+})
+
+test_that("log levels add symbols to console messages", {
+  withr::local_options(list(cli.unicode = FALSE, cli.num_colors = 1))
+
+  expect_message(logMessage("Information", "INFO", logFile = NULL), "^i .*Information")
+  expect_message(logMessage("Warning", "WARN", logFile = NULL), "^! .*Warning")
+  expect_message(logMessage("Error", "ERROR", logFile = NULL), "^x .*Error")
+  expect_message(logMessage("Detail", 2, logFile = NULL), "^\\[.*Detail")
+  expect_message(logMessage("Message", logFile = NULL), "^\\[.*Message")
 })
 
 test_that("logMessage evaluates cli expressions in the calling environment", {
@@ -65,6 +100,21 @@ test_that("logMessage evaluates cli expressions in the calling environment", {
     c(x, "jksdkf")
   )
   expect_false(any(grepl("\033", messages, fixed = TRUE)))
+})
+
+test_that("createLogFile evaluates startMessage in the calling environment", {
+  x <- "Custom start"
+  logFile <- tempfile(fileext = ".txt")
+  createLogFile(logFile, startMessage = "{x}")
+  expect_identical(sub("^.*\\] - ", "", readLines(logFile)), x)
+})
+
+test_that("summariseLogFile evaluates exportMessage in the calling environment", {
+  x <- "Custom export"
+  logFile <- tempfile(fileext = ".txt")
+  createLogFile(logFile)
+  summariseLogFile(logFile, exportMessage = "{x}")
+  expect_identical(sub("^.*\\] - ", "", tail(readLines(logFile), 1)), x)
 })
 
 test_that("test sql logging", {

@@ -125,3 +125,33 @@ test_that("importCodeSearch and exportCodeSearch round trip code_search objects"
   expect_no_error(cs2 <- importCodeSearch(path = file))
   expect_identical(cs, cs2)
 })
+
+test_that("code search dates are exported as ISO text and imported as dates", {
+  skip_if_not_installed("openxlsx")
+  withr::local_options(openxlsx.dateFormat = "General")
+
+  dates <- c(NA_character_, "1900-01-01", "2000-02-29", "2099-12-31")
+  cs <- emptyCodeSearch(dplyr::tibble(
+    strategy_id = 1L,
+    strategy_name = "package_name",
+    strategy_value = "omopgenerics"
+  )) |>
+    dplyr::add_row(
+      concept_id = seq_along(dates),
+      valid_start_date = as.Date(dates),
+      valid_end_date = as.Date(rev(dates))
+    )
+
+  tmp <- withr::local_tempdir()
+  file <- exportCodeSearch(cs, file = "dates.xlsx", path = tmp)
+  exported <- openxlsx::read.xlsx(
+    file, sheet = "CandidateCodes", detectDates = TRUE
+  )
+  expect_identical(exported$valid_start_date, dates)
+  expect_identical(exported$valid_end_date, rev(dates))
+
+  imported <- importCodeSearch(file)
+  expect_identical(imported, cs)
+  expect_s3_class(imported$valid_start_date, "Date")
+  expect_s3_class(imported$valid_end_date, "Date")
+})

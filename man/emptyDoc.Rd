@@ -4,7 +4,8 @@
 \alias{emptyDoc}
 \title{Helper for consistent documentation of empty arguments.}
 \arguments{
-\item{empty}{Whether it can be empty.}
+\item{empty}{Whether zero elements or rows are allowed. If \code{FALSE} and no
+size constraint is supplied, at least one element or row is required.}
 }
 \description{
 Helper for consistent documentation of empty arguments.

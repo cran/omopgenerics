@@ -1,6 +1,16 @@
-# omopgenerics dev
 
-* Add cohort name to attrition and cohortCount functions by @catalamarti in #836
+# omopgenerics 1.4.3
+
+* Add logLevel for logging by @catalamarti in #904
+* Allow tidyselect expressions and renaming when subsetting codelists by @catalamarti in #903
+* explicitly export dates using %Y-%m-%d format by @catalamarti in #898
+* Customise log messages by @catalamarti in #896
+* Report better errors for result ids by @catalamarti in #909
+* Prevent preserved words to be included in settings by @catalamarti in #908
+* better error message for codelists by @catalamarti in #907
+* fix edge case for empty vectors by @catalamarti in #906
+* safe parsing columns at import codelists by @catalamarti in #905
+* update assert functionalities by @catalamarti in #910
 
 # omopgenerics 1.4.2
 

@@ -70,56 +70,30 @@ test_that("dropSourceTable", {
   )
 
   expect_true("cohort1" %in% names(cdm))
-  expect_no_error(cdm <- dropSourceTable(cdm = cdm, name = "cohort1"))
-  expect_true(!"cohort1" %in% names(cdm))
-
-  cdm <- cdmFromTables(
-    tables = list("person" = person, "observation_period" = observation_period),
-    cdmName = "test",
-    cohortTables = list("cohort1" = cohort)
-  )
+  expect_no_error(cdm1 <- dropSourceTable(cdm = cdm, name = "cohort1"))
+  expect_true(!"cohort1" %in% names(cdm1))
 
   expect_true("cohort1" %in% names(cdm))
-  expect_no_error(cdm <- dropSourceTable(cdm = cdm, name = c("cohort1", "missing")))
-  expect_true(!"cohort1" %in% names(cdm))
+  expect_no_error(cdm2 <- dropSourceTable(cdm = cdm, name = c("cohort1", "missing")))
+  expect_true(!"cohort1" %in% names(cdm2))
 
-  cdm <- cdmFromTables(
-    tables = list("person" = person, "observation_period" = observation_period),
-    cdmName = "test",
-    cohortTables = list("cohort1" = cohort)
-  )
+  expect_no_error(cdm3 <- dropSourceTable(cdm = cdm, name = c("person" = "cohort1")))
+  expect_true("person" %in% names(cdm3))
+  expect_true(!"cohort1" %in% names(cdm3))
 
   expect_true("cohort1" %in% names(cdm))
-  expect_no_error(cdm <- dropSourceTable(cdm = cdm$person, name = "cohort1"))
-  expect_true(!"cohort1" %in% names(cdm))
-
-  cdm <- cdmFromTables(
-    tables = list("person" = person, "observation_period" = observation_period),
-    cdmName = "test",
-    cohortTables = list("cohort1" = cohort)
-  )
+  expect_no_error(cdm4 <- dropSourceTable(cdm = cdm$person, name = "cohort1"))
+  expect_true(!"cohort1" %in% names(cdm4))
 
   expect_true("cohort1" %in% names(cdm))
-  expect_no_error(cdm <- dropSourceTable(cdm = cdm, name = dplyr::starts_with("cohort1")))
-  expect_true(!"cohort1" %in% names(cdm))
+  expect_no_error(cdm5 <- dropSourceTable(cdm = cdm, name = dplyr::starts_with("cohort1")))
+  expect_true(!"cohort1" %in% names(cdm5))
 
-  cdm <- cdmFromTables(
-    tables = list("person" = person, "observation_period" = observation_period),
-    cdmName = "test",
-    cohortTables = list("cohort1" = cohort)
-  )
+  expect_no_error(cdm6 <- dropSourceTable(cdm = cdm, name = !"cohort1"))
+  expect_identical(names(cdm6), "cohort1")
 
-  expect_no_error(cdm <- dropSourceTable(cdm = cdm, name = !"cohort1"))
-  expect_identical(names(cdm), "cohort1")
-
-  cdm <- cdmFromTables(
-    tables = list("person" = person, "observation_period" = observation_period),
-    cdmName = "test",
-    cohortTables = list("cohort1" = cohort)
-  )
-
-  expect_no_error(cdm <- dropSourceTable(cdm = cdm, name = !dplyr::starts_with("cohort")))
-  expect_identical(names(cdm), "cohort1")
+  expect_no_error(cdm7 <- dropSourceTable(cdm = cdm, name = !dplyr::starts_with("cohort")))
+  expect_identical(names(cdm7), "cohort1")
 
   src <- mockSource(list(
     "person" = person,

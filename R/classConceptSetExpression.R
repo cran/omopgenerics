@@ -227,8 +227,8 @@ c.concept_set_expression <- function(...) {
 
 #' @export
 `[.concept_set_expression` <- function(x, i) {
-  cl <- class(x)
-  obj <- NextMethod()
-  class(obj) <- cl
-  return(obj)
+  if (missing(i)) {
+    return(x)
+  }
+  subsetCodelist(x, rlang::enquo(i))
 }

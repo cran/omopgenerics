@@ -13,7 +13,8 @@ newSummarisedResult(
 \arguments{
 \item{x}{Table.}
 
-\item{settings}{Settings for the summarised_result object.}
+\item{settings}{Settings for the summarised_result object. Apart from the
+required \code{result_id}, settings must not use summarised_result column names.}
 
 \item{.softValidation}{Whether validation errors should be reported as
 warnings where possible.}

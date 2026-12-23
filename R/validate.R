@@ -50,7 +50,12 @@ validateNameArgument <- function(name,
   }
 
   assertCharacter(
-    name, length = 1, null = null, empty = empty, nm = nm, call = call
+    name,
+    length = if (length(name) == 0) NULL else 1,
+    null = null,
+    empty = empty,
+    nm = nm,
+    call = call
   )
   if (length(name) == 0) {
     return(name)
@@ -1025,7 +1030,12 @@ validateColumn <- function(column,
   }
 
   assertCharacter(
-    column, length = 1, nm = nm, null = null, empty = empty, call = call
+    column,
+    length = if (length(column) == 0) NULL else 1,
+    nm = nm,
+    null = null,
+    empty = empty,
+    call = call
   )
   if (length(column) == 0) {
     return(column)
@@ -1166,7 +1176,13 @@ validateNameStyle <- function(nameStyle,
                               empty = TRUE,
                               nm = deparse1(substitute(nameStyle), backtick = TRUE),
                               call = parent.frame()) {
-  assertCharacter(nameStyle, length = 1, empty = empty, nm = nm, call = call)
+  assertCharacter(
+    nameStyle,
+    length = if (length(nameStyle) == 0) NULL else 1,
+    empty = empty,
+    nm = nm,
+    call = call
+  )
   if (length(nameStyle) == 0) {
     return(invisible(nameStyle))
   }

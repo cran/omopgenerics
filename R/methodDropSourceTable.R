@@ -57,20 +57,8 @@ tidySelect <- function(options, selection, cohortAttributes = "ignore") {
   if (rlang::quo_is_null(selection)) {
     return(options)
   }
-  opts <- options |>
-    rlang::set_names() |>
-    as.list() |>
-    dplyr::as_tibble()
-  if (selectType(selection) == "character") {
-    selection <- rlang::eval_tidy(selection)
-    opt <- opts |>
-      dplyr::select(dplyr::any_of(selection))
-  } else {
-    opt <- opts |>
-      dplyr::select(!!selection)
-  }
-  opt <- opt |>
-    colnames() |>
+  opt <- doSelection(options, selection) |>
+    unlist(use.names = FALSE) |>
     unique()
   if (cohortAttributes == "add") {
     expr <- paste0("(", paste0(cohortAttibutesSuffixes(), collapse = "|"), ")$")

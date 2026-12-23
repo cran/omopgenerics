@@ -245,8 +245,14 @@ exportCodeSearch <- function(codeSearch, file, path = getwd()) {
     wb = wb, sheet = "SearchStrategy", x = searchStrategy(codeSearch)
   )
 
+  codes <- codeSearch |>
+    dplyr::mutate(dplyr::across(
+      c("valid_start_date", "valid_end_date"),
+      \(x) format(x, "%Y-%m-%d")
+    ))
+
   openxlsx::addWorksheet(wb = wb, sheetName = "CandidateCodes")
-  openxlsx::writeData(wb = wb, sheet = "CandidateCodes", x = codeSearch)
+  openxlsx::writeData(wb = wb, sheet = "CandidateCodes", x = codes)
 
   openxlsx::saveWorkbook(
     wb = wb, file = file.path(path, file), overwrite = TRUE

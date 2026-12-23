@@ -4,6 +4,7 @@ test_that("test assertCharacter", {
   expect_no_error(assertCharacter("xcz"))
   expect_no_error(assertCharacter(character()))
   expect_error(assertCharacter(character(), empty = FALSE))
+  expect_no_error(assertCharacter("x", empty = FALSE))
 
   # minimum characters
   expect_error(assertCharacter("xcz", minNumCharacter = 4))
@@ -18,6 +19,13 @@ test_that("test assertCharacter", {
   expect_error(assertCharacter(NULL, null = FALSE))
 
   # length
+  expect_error(assertCharacter(character(), length = 1))
+  expect_no_error(assertCharacter(character(), length = 0))
+  expect_error(assertCharacter(character(), length = c(1, Inf)))
+  expect_no_error(assertCharacter(c("a", "b"), length = c(1, Inf)))
+  expect_error(assertCharacter("a", length = c(2, 4)))
+  expect_no_error(assertCharacter(c("a", "b", "c"), length = c(2, 4)))
+  expect_error(assertCharacter("a", length = c(2, 1)))
   expect_error(assertCharacter(c("affac", "sadf", "asdsef"), length = 2))
   expect_no_error(assertCharacter(c("affac", "sadf", "asdsef"), length = 3))
   expect_error(assertCharacter(c("affac", "sadf", "asdsef"), length = 4))
@@ -41,6 +49,7 @@ test_that("test assertCharacter", {
   # named
   expect_no_error(assertCharacter(c("asd" = "sadsf", "ascv scvd"), named = FALSE))
   expect_error(assertCharacter(c("asd" = "sadsf", "ascv scvd"), named = TRUE))
+  expect_error(assertCharacter(stats::setNames("x", NA_character_), named = TRUE))
   expect_no_error(assertCharacter(c("asd" = "sadsf", "sad" = "ascv scvd"), named = TRUE))
   expect_error(assertCharacter(c("asd" = "sadsf", "sad" = "ascv scvd", NA), named = TRUE))
   expect_no_error(assertCharacter(c("asd" = "sadsf", "sad" = "ascv scvd", "asd" = NA), named = TRUE, na = TRUE))
@@ -67,6 +76,8 @@ test_that("test assertChoice", {
   expect_error(assertChoice(1, choices = letters))
 
   # length
+  expect_error(assertChoice(character(), choices = letters, length = 1))
+  expect_no_error(assertChoice(character(), choices = letters, length = 0))
   expect_no_error(assertChoice("a", choices = letters, length = 1))
   expect_error(assertChoice("a", choices = letters, length = 2))
 
@@ -111,6 +122,8 @@ test_that("test assertClass", {
 
   # length
   expect_no_error(assertClass(x1, "ref", length = 1))
+  expect_error(assertClass(x4, "ref", length = 1))
+  expect_no_error(assertClass(x4, "ref", length = 0))
   expect_error(assertClass(x2, "ref", length = 1))
   expect_error(assertClass(x1, "ref", length = 2))
   expect_no_error(assertClass(x2, "ref", length = 2))
@@ -147,6 +160,8 @@ test_that("test assertList", {
   expect_error(assertList(1))
 
   # length
+  expect_error(assertList(list(), length = 1))
+  expect_no_error(assertList(list(), length = 0))
   expect_no_error(assertList(list(1, "wd"), length = 2))
   expect_error(assertList(list(1, "wd"), length = 3))
 
@@ -197,6 +212,8 @@ test_that("test assertLogical", {
   expect_error(assertLogical(logical(), empty = FALSE))
 
   # length
+  expect_error(assertLogical(logical(), length = 1))
+  expect_no_error(assertLogical(logical(), length = 0))
   expect_error(assertLogical(TRUE, length = 5))
   expect_no_error(assertLogical(c(T, T, F, F, F), length = 5))
 
@@ -227,6 +244,8 @@ test_that("test assertNumeric", {
   expect_error(assertNumeric(list(1)))
   expect_no_error(assertNumeric(numeric()))
   expect_error(assertNumeric(numeric(), empty = FALSE))
+  expect_error(assertNumeric(numeric(), length = 1))
+  expect_error(assertNumeric(numeric(), length = 1, empty = FALSE), "can not be empty")
 
   # integerish
   expect_error(assertNumeric(1.5, integerish = TRUE))
@@ -252,6 +271,7 @@ test_that("test assertNumeric", {
   expect_no_error(assertNumeric(c(8, 4, 5), max = 20))
 
   # length
+  expect_no_error(assertNumeric(numeric(), length = 0))
   expect_error(assertNumeric(c(1, 4), length = 1))
   expect_no_error(assertNumeric(c(1, 4), length = 2))
 
@@ -261,6 +281,7 @@ test_that("test assertNumeric", {
 
   # null
   expect_no_error(assertNumeric(NULL, null = TRUE))
+  expect_no_error(assertNumeric(NULL, null = TRUE, length = 1))
   expect_error(assertNumeric(NULL, null = FALSE))
 
   # unique
@@ -277,10 +298,14 @@ test_that("test assertNumeric", {
 })
 
 test_that("test assertTable", {
+  expect_error(assertTable(1L), "is not a table")
+  expect_error(assertTable(1L, numberRows = 1), "is not a table")
+
   # class
   expect_error(assertTable(list(), class = "data.frame"))
   expect_no_error(assertTable(data.frame(), class = "data.frame"))
   expect_error(assertTable(data.frame(), class = "data.frame", empty = FALSE))
+  expect_no_error(assertTable(dplyr::tibble(a = 1), empty = FALSE))
   expect_no_error(assertTable(dplyr::tibble(), class = "data.frame"))
   expect_error(assertTable(data.frame(), class = "tbl"))
   expect_no_error(assertTable(dplyr::tibble(), class = "tbl"))
@@ -292,10 +317,16 @@ test_that("test assertTable", {
   expect_no_error(assertTable(dplyr::tibble(), numberColumns = 0))
   expect_error(assertTable(dplyr::tibble(), numberColumns = 1))
   expect_no_error(assertTable(dplyr::tibble(a = 1), numberColumns = 1))
+  expect_error(assertTable(dplyr::tibble(a = 1), numberColumns = c(2, Inf)))
+  expect_no_error(assertTable(dplyr::tibble(a = 1), numberColumns = c(1, 3)))
 
   # numberRows
   expect_error(assertTable(dplyr::tibble(a = 1), numberRows = 2))
   expect_no_error(assertTable(dplyr::tibble(a = c(1, 3)), numberRows = 2))
+  expect_error(assertTable(dplyr::tibble(), numberRows = c(1, Inf)))
+  expect_no_error(assertTable(dplyr::tibble(a = 1:3), numberRows = c(1, Inf)))
+  expect_error(assertTable(dplyr::tibble(a = 1), numberRows = c(2, 4)))
+  expect_no_error(assertTable(dplyr::tibble(a = 1:3), numberRows = c(2, 4)))
 
   # columns
   expect_error(assertTable(dplyr::tibble(a = 1), columns = c("b")))
@@ -337,6 +368,8 @@ test_that("test assertDate", {
   expect_error(assertDate(as.Date(character()), empty = FALSE))
 
   # length
+  expect_error(assertDate(as.Date(character()), length = 1))
+  expect_no_error(assertDate(as.Date(character()), length = 0))
   expect_no_error(assertDate(date, length = 2))
   expect_error(assertDate(date, length = 1))
   expect_error(assertDate(date, length = 3))

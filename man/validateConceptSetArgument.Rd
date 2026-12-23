@@ -23,7 +23,8 @@ codelist_with_details or concept_set_expression object.}
 resulting codelist will be checked against \code{cdm$concept}. It is also needed
 if a concept_set_expression with descendants is provided.}
 
-\item{empty}{Whether it can be empty.}
+\item{empty}{Whether zero elements or rows are allowed. If \code{FALSE} and no
+size constraint is supplied, at least one element or row is required.}
 
 \item{validation}{How to perform validation: "error", "warning".}
 

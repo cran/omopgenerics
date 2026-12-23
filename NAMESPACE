@@ -272,44 +272,50 @@ export(validateOmopTable)
 export(validateResultArgument)
 export(validateStrataArgument)
 export(validateWindowArgument)
-importFrom(dplyr,anti_join)
-importFrom(dplyr,arrange)
-importFrom(dplyr,as_tibble)
-importFrom(dplyr,collapse)
-importFrom(dplyr,collect)
-importFrom(dplyr,compute)
-importFrom(dplyr,count)
-importFrom(dplyr,cross_join)
-importFrom(dplyr,distinct)
-importFrom(dplyr,filter)
-importFrom(dplyr,full_join)
-importFrom(dplyr,group_by)
-importFrom(dplyr,inner_join)
-importFrom(dplyr,intersect)
-importFrom(dplyr,left_join)
-importFrom(dplyr,mutate)
-importFrom(dplyr,nest_join)
-importFrom(dplyr,rename)
-importFrom(dplyr,right_join)
-importFrom(dplyr,rowwise)
-importFrom(dplyr,select)
-importFrom(dplyr,semi_join)
-importFrom(dplyr,slice)
-importFrom(dplyr,slice_head)
-importFrom(dplyr,slice_max)
-importFrom(dplyr,slice_min)
-importFrom(dplyr,slice_sample)
-importFrom(dplyr,slice_tail)
-importFrom(dplyr,summarise)
-importFrom(dplyr,tally)
-importFrom(dplyr,ungroup)
-importFrom(dplyr,union)
-importFrom(dplyr,union_all)
+importFrom(dplyr,
+  anti_join,
+  arrange,
+  as_tibble,
+  collapse,
+  collect,
+  compute,
+  count,
+  cross_join,
+  distinct,
+  filter,
+  full_join,
+  group_by,
+  inner_join,
+  intersect,
+  left_join,
+  mutate,
+  nest_join,
+  rename,
+  right_join,
+  rowwise,
+  select,
+  semi_join,
+  slice,
+  slice_head,
+  slice_max,
+  slice_min,
+  slice_sample,
+  slice_tail,
+  summarise,
+  tally,
+  ungroup,
+  union,
+  union_all
+)
 importFrom(generics,tidy)
 importFrom(lifecycle,deprecated)
-importFrom(rlang,"%||%")
-importFrom(rlang,":=")
-importFrom(rlang,.data)
-importFrom(rlang,.env)
-importFrom(tidyr,pivot_longer)
-importFrom(tidyr,pivot_wider)
+importFrom(rlang,
+  "%||%",
+  ":=",
+  .data,
+  .env
+)
+importFrom(tidyr,
+  pivot_longer,
+  pivot_wider
+)

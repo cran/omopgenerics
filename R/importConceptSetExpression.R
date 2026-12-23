@@ -139,6 +139,34 @@ readConceptSetExpression <- function(file, type) {
     if (!"concept_id" %in% colnames(content)) {
       cli::cli_abort(c(x = "Column concept_id not found."))
     }
+    # cast columns
+    cols <- c(
+      "concept_id" = "i",
+      "excluded" = "l",
+      "descendants" = "l",
+      "mapped" = "l",
+      "concept_name" = "c",
+      "domain_id" = "c",
+      "vocabulary_id" = "c",
+      "concept_class_id" = "c",
+      "standard_concept" = "c",
+      "concept_code" = "c",
+      "valid_start_date" = "d",
+      "valid_end_date" = "d",
+      "invalid_reason" = "c"
+    )
+    cols <- cols[names(cols) %in% colnames(content)]
+    for (typ in unique(cols)) {
+      col <- names(cols)[cols == typ]
+      fun <- switch(typ,
+        "i" = as.integer,
+        "l" = as.logical,
+        "c" = as.character,
+        "d" = \(x) as.Date(x, format = "%Y-%m-%d")
+      )
+      content <- content |>
+        dplyr::mutate(dplyr::across(dplyr::all_of(col), fun))
+    }
     return(content)
   },
   error = function(e) {

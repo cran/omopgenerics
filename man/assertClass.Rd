@@ -22,11 +22,14 @@ assertClass(
 
 \item{class}{Expected class or classes.}
 
-\item{length}{Required length. If \code{NULL} length is not checked.}
+\item{length}{Required length or an inclusive range of lengths. A single
+value requires an exact length; two values specify the minimum and maximum
+allowed lengths. If \code{NULL}, length is not checked.}
 
 \item{null}{Whether it can be NULL.}
 
-\item{empty}{Whether it can be empty.}
+\item{empty}{Whether zero elements or rows are allowed. If \code{FALSE} and no
+size constraint is supplied, at least one element or row is required.}
 
 \item{all}{Whether it should have all the classes or only at least one of
 them.}

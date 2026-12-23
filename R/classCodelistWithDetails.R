@@ -152,10 +152,10 @@ c.codelist_with_details <- function(...) {
 
 #' @export
 `[.codelist_with_details` <- function(x, i) {
-  cl <- class(x)
-  obj <- NextMethod()
-  class(obj) <- cl
-  return(obj)
+  if (missing(i)) {
+    return(x)
+  }
+  subsetCodelist(x, rlang::enquo(i))
 }
 
 #' @export

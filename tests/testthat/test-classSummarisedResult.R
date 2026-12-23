@@ -322,6 +322,56 @@ test_that("test SummarisedResult object", {
   ))
 })
 
+test_that("summarised_result column names are reserved in settings", {
+  x <- dplyr::tibble(
+    result_id = 1L,
+    cdm_name = "mock",
+    group_name = "overall",
+    group_level = "overall",
+    strata_name = "overall",
+    strata_level = "overall",
+    variable_name = "records",
+    variable_level = NA_character_,
+    estimate_name = "count",
+    estimate_type = "integer",
+    estimate_value = "5",
+    additional_name = "overall",
+    additional_level = "overall"
+  )
+  set <- dplyr::tibble(result_id = 1L, custom = "value")
+  expect_no_error(res <- newSummarisedResult(x, settings = set))
+  expect_identical(settings(res)$custom, "value")
+
+  reserved <- setdiff(resultColumns("summarised_result"), "result_id")
+  for (col in reserved) {
+    invalidSet <- set |>
+      dplyr::mutate(!!col := "value")
+    expect_error(
+      newSummarisedResult(x, settings = invalidSet, .softValidation = TRUE),
+      regexp = paste0("`", col, "`.*reserved")
+    )
+    expect_error(
+      emptySummarisedResult(invalidSet[0, ]),
+      regexp = paste0("`", col, "`.*reserved")
+    )
+  }
+
+  for (col in resultColumns("summarised_result")) {
+    longSettings <- x |>
+      dplyr::mutate(
+        variable_name = "settings", estimate_name = col,
+        estimate_type = "character", estimate_value = "value"
+      )
+    expect_error(
+      newSummarisedResult(longSettings, settings = set),
+      regexp = paste0("`", col, "`.*reserved")
+    )
+  }
+
+  attr(res, "settings")$cdm_name <- "mock"
+  expect_error(validateResultArgument(res), regexp = "`cdm_name`.*reserved")
+})
+
 test_that("date estimates are normalised", {
   makeDateResult <- function(estimate_value, estimate_type = "date") {
     dplyr::tibble(
@@ -476,6 +526,26 @@ test_that("validate duplicates", {
   expect_error(
     newSummarisedResult(x = sr, settings = set, .softValidation = FALSE),
     regexp = "Rows must be unique when `estimate_value` is ignored"
+  )
+})
+
+test_that("validate result settings explains duplicate result ids", {
+  duplicatedIds <- dplyr::tibble(
+    result_id = c(1L, 2L, 2L),
+    setting = c("first", "second", "third")
+  )
+  expect_error(
+    validateResultSettings(duplicatedIds, call = NULL),
+    regexp = "Duplicated values: 2"
+  )
+
+  duplicatedSettings <- dplyr::tibble(
+    result_id = c(1L, 2L),
+    setting = "same"
+  )
+  expect_error(
+    validateResultSettings(duplicatedSettings, call = NULL),
+    regexp = "values have identical settings: 1 and 2"
   )
 })
 

@@ -39,11 +39,13 @@ constructCodelist <- function(x) {
     if (x |> dplyr::tally() |> dplyr::pull() == 0) {
       x <- list()
     } else {
-      if ("concept_set_expression_name" %in% colnames(x) & !"codelist_name" %in% colnames(x)) {
-        x <- x |>
-          dplyr::rename("concept_set_expression_name" = "codelist_name")
+      if (!"codelist_name" %in% colnames(x)) {
+        if ("codelist_with_details_name" %in% colnames(x)) {
+          x <- x |>
+            dplyr::rename(codelist_name = "codelist_with_details_name")
+        }
       }
-      if ("codelist_name" %in% colnames(x)) {
+      if (all(c("codelist_name", "concept_id") %in% colnames(x))) {
         x <- x |>
           dplyr::collect() |>
           dplyr::group_by(.data$codelist_name) |>
@@ -51,6 +53,11 @@ constructCodelist <- function(x) {
           as.list()
         names(x) <- purrr::map_chr(x, \(x) unique(x$codelist_name))
         x <- purrr::map(x, \(x) as.integer(unique(x$concept_id)))
+      } else {
+        cli::cli_abort(c(x = paste0(
+          "A tibble passed to `newCodelist()` must contain a codelist_name ",
+          "and concept_id as column."
+        )))
       }
     }
   }
@@ -63,6 +70,13 @@ validateCodelist <- function(codelist,
                              nm = deparse1(substitute(codelist), backtick = TRUE),
                              cdm = NULL,
                              call = parent.frame()) {
+  if (any(purrr::map_lgl(codelist, \(x) inherits(x, "tbl")))) {
+    cli::cli_abort(
+      "Each codelist must be a vector of concept IDs; tibbles are not supported.",
+      call = call
+    )
+  }
+
   codelist |>
     assertList(
       named = TRUE, class = c("numeric", "integer", "integer64"),
@@ -318,10 +332,39 @@ findNewName <- function(name, usedNames) {
 
 #' @export
 `[.codelist` <- function(x, i) {
+  if (missing(i)) {
+    return(x)
+  }
+  subsetCodelist(x, rlang::enquo(i))
+}
+subsetCodelist <- function(x, selection) {
+  type <- selectType(selection)
+
   cl <- class(x)
-  obj <- NextMethod()
-  class(obj) <- cl
-  return(obj)
+  if (type %in% c("character", "tidy")) {
+    opt <- doSelection(names(x), selection)
+    x <- unclass(x)[unname(unlist(opt))]
+    names(x) <- names(opt)
+  } else {
+    x <- unclass(x)[rlang::eval_tidy(selection)]
+  }
+  class(x) <- cl
+  return(x)
+}
+doSelection <- function(options, selection) {
+  opts <- options |>
+    rlang::set_names() |>
+    as.list() |>
+    dplyr::as_tibble()
+  if (selectType(selection) == "character") {
+    selection <- rlang::eval_tidy(selection)
+    opt <- opts |>
+      dplyr::select(dplyr::any_of(selection))
+  } else {
+    opt <- opts |>
+      dplyr::select(!!selection)
+  }
+  as.list(opt)
 }
 
 #' @export

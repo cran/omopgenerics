@@ -33,8 +33,21 @@ test_that("test codelist works", {
     other_info = c("a", "b", "c")
   ))
 
-
-  expect_error(codes <- newCodelist(codes))
+  expect_error(
+    codes <- newCodelist(codes),
+    "Each codelist must be a vector of concept IDs; tibbles are not supported"
+  )
+  expect_error(
+    newCodelist(dplyr::tibble(concept_id = c(1L, 2L))),
+    "must contain a codelist_name"
+  )
+  expect_error(
+    newCodelist(dplyr::tibble(
+      concept_set_expression_name = "disease",
+      concept_id = c(1L, 2L)
+    )),
+    "must contain a codelist_name"
+  )
 
   codes <- list(
     "disease X" = c(1L, NA, 3L),
@@ -76,12 +89,32 @@ test_that("test codelist works", {
   )
 
   expect_identical(x, x |> dplyr::as_tibble() |> newCodelist())
+  expect_identical(
+    newCodelist(dplyr::tibble(
+      codelist_with_details_name = "disease",
+      concept_id = c(1L, 2L)
+    )),
+    newCodelist(list(disease = c(1L, 2L)))
+  )
 
   expect_no_error(c(x, list(z = 1L)))
   expect_identical(c(x, list(z = "dfgh")), x)
 
   skip_if_not_installed("bit64")
   expect_warning(newCodelist(list("disease X" = bit64::as.integer64(c(4, 5)))))
+})
+
+test_that("codelists can be selected and renamed", {
+  codes <- newCodelist(list(a_one = 1L, a_two = 2L, b = 3L))
+
+  expect_identical(codes[dplyr::starts_with("a_")], codes[c("a_one", "a_two")])
+  expect_identical(codes[c("new" = "b")], newCodelist(list(new = 3L)))
+  selection <- c("new" = "b", "a_one")
+  expect_identical(unclass(codes[selection]), list(new = 3L, a_one = 1L))
+  expect_identical(unclass(codes[c(3, 1)]), list(b = 3L, a_one = 1L))
+  expect_identical(codes[c(TRUE, FALSE, FALSE)], codes[1])
+  expect_identical(codes[], codes)
+  expect_identical(codes[dplyr::starts_with("missing")], codes[integer()])
 })
 
 test_that("newCodelist checks concept ids against cdm concept table", {

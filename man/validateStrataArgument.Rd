@@ -18,7 +18,8 @@ validateStrataArgument(
 
 \item{table}{A table with columns.}
 
-\item{empty}{Whether it can be empty.}
+\item{empty}{Whether zero elements or rows are allowed. If \code{FALSE} and no
+size constraint is supplied, at least one element or row is required.}
 
 \item{nm}{Name to use in error messages. Defaults to the expression supplied
 to \code{strata}.}

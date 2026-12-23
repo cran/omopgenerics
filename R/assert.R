@@ -33,11 +33,13 @@ assertCharacter <- function(x,
                             nm = deparse1(substitute(x), backtick = TRUE),
                             call = parent.frame(),
                             msg = NULL) {
+  length <- normalizeSize(length, empty, "length")
+
   # perform checks
   report <- createCheckObject(x) |>
     checkNull(null) |>
     checkFunction(is.character, "is not character") |>
-    checkEmpty(empty) |>
+    checkEmpty(empty, skip = is.null(length)) |>
     checkLength(length) |>
     checkNa(na) |>
     checkNamed(named) |>
@@ -84,10 +86,12 @@ assertChoice <- function(x,
                          nm = deparse1(substitute(x), backtick = TRUE),
                          call = parent.frame(),
                          msg = NULL) {
+  length <- normalizeSize(length, empty, "length")
+
   # perform checks
   report <- createCheckObject(x) |>
     checkNull(null) |>
-    checkEmpty(empty) |>
+    checkEmpty(empty, skip = is.null(length)) |>
     checkLength(length) |>
     checkNa(na) |>
     checkNamed(named) |>
@@ -138,12 +142,14 @@ assertClass <- function(x,
                         nm = deparse1(substitute(x), backtick = TRUE),
                         call = parent.frame(),
                         msg = NULL) {
+  length <- normalizeSize(length, empty, "length")
+
   # perform checks
   report <- createCheckObject(x) |>
     checkNull(null) |>
-    checkLength(length) |>
     checkClass(class = class, all = all, extra = extra) |>
-    checkEmpty(empty)
+    checkEmpty(empty, skip = is.null(length)) |>
+    checkLength(length)
 
   # return if no error
   if (is.null(report$error)) {
@@ -192,11 +198,13 @@ assertList <- function(x,
                        nm = deparse1(substitute(x), backtick = TRUE),
                        call = parent.frame(),
                        msg = NULL) {
+  length <- normalizeSize(length, empty, "length")
+
   # perform checks
   report <- createCheckObject(x) |>
     checkNull(null) |>
     checkFunction(is.list, "is not a list") |>
-    checkEmpty(empty) |>
+    checkEmpty(empty, skip = is.null(length)) |>
     checkLength(length) |>
     checkNa(na) |>
     checkUnique(unique) |>
@@ -248,11 +256,13 @@ assertLogical <- function(x,
                           nm = deparse1(substitute(x), backtick = TRUE),
                           call = parent.frame(),
                           msg = NULL) {
+  length <- normalizeSize(length, empty, "length")
+
   # perform checks
   report <- createCheckObject(x) |>
     checkNull(null) |>
     checkFunction(is.logical, "is not logical") |>
-    checkEmpty(empty) |>
+    checkEmpty(empty, skip = is.null(length)) |>
     checkLength(length) |>
     checkNa(na) |>
     checkUnique(unique) |>
@@ -301,12 +311,14 @@ assertNumeric <- function(x,
                           nm = deparse1(substitute(x), backtick = TRUE),
                           call = parent.frame(),
                           msg = NULL) {
+  length <- normalizeSize(length, empty, "length")
+
   # perform checks
   report <- createCheckObject(x) |>
     checkNull(null) |>
     appendNoNa() |>
     checkFunction(is.numeric, "is not numeric") |>
-    checkEmpty(empty) |>
+    checkEmpty(empty, skip = is.null(length)) |>
     checkIntegerish(integerish) |>
     checkMin(min) |>
     checkMax(max) |>
@@ -340,11 +352,20 @@ assertNumeric <- function(x,
 
 #' Assert that an object is a table.
 #'
-#' @inheritParams assertDoc
+#' @param x Variable to check.
+#' @param null Whether it can be `NULL`.
+#' @inheritParams emptyDoc
+#' @param unique Whether it has to contain unique rows.
+#' @param nm Name to use in error messages. Defaults to the expression supplied
+#' to `x`.
+#' @inheritParams cliCallDoc
+#' @param msg Custom error message.
 #' @param class A class that the table must have: "tbl", "data.frame", "tbl_sql",
 #' ...
-#' @param numberColumns Number of columns that it has to contain.
-#' @param numberRows Number of rows that it has to contain.
+#' @param numberColumns A single value for the exact number of columns, or two
+#' values for the inclusive minimum and maximum number of columns.
+#' @param numberRows A single value for the exact number of rows, or two values
+#' for the inclusive minimum and maximum number of rows.
 #' @param columns Name of the columns required.
 #' @param allowExtraColumns Whether extra columns are allowed.
 #' @param unique Whether it has to contain unique rows.
@@ -363,10 +384,16 @@ assertTable <- function(x,
                         nm = deparse1(substitute(x), backtick = TRUE),
                         call = parent.frame(),
                         msg = NULL) {
+  numberColumns <- normalizeSize(
+    numberColumns, empty = TRUE, nm = "numberColumns"
+  )
+  numberRows <- normalizeSize(numberRows, empty, nm = "numberRows")
+
   # perform checks
   report <- createCheckObject(x) |>
     checkNull(null) |>
     checkClass(class) |>
+    checkTable() |>
     checkEmpty(empty, table = TRUE, skip = FALSE) |>
     checkNumberColumns(numberColumns) |>
     checkNumberRows(numberRows) |>
@@ -408,7 +435,12 @@ assertTable <- function(x,
 #' Assert that an expression is TRUE.
 #'
 #' @param x Expression to check.
-#' @inheritParams assertDoc
+#' @param null Whether it can be `NULL`.
+#' @inheritParams emptyDoc
+#' @param nm Name to use in error messages. Defaults to the expression supplied
+#' to `x`.
+#' @inheritParams cliCallDoc
+#' @param msg Custom error message.
 #'
 #' @export
 #'
@@ -459,11 +491,13 @@ assertDate <- function(x,
                        nm = deparse1(substitute(x), backtick = TRUE),
                        call = parent.frame(),
                        msg = NULL) {
+  length <- normalizeSize(length, empty, "length")
+
   # perform checks
   report <- createCheckObject(x) |>
     checkNull(null) |>
     checkClass("Date") |>
-    checkEmpty(empty) |>
+    checkEmpty(empty, skip = is.null(length)) |>
     checkLength(length) |>
     checkNa(na) |>
     checkUnique(unique) |>
@@ -492,6 +526,83 @@ assertDate <- function(x,
 
 createCheckObject <- function(x) {
   list(value = x, continue = TRUE, error = NULL)
+}
+normalizeSize <- function(size, empty, nm) {
+  if (is.null(size) && isFALSE(empty)) {
+    size <- c(1, Inf)
+  }
+  if (is.null(size)) {
+    return(size)
+  }
+
+  validLength <- base::length(size) %in% c(1L, 2L)
+  validType <- is.numeric(size) && is.null(dim(size)) && !anyNA(size)
+  if (validLength && validType) {
+    minSize <- size[1]
+    maxSize <- if (base::length(size) == 1) size[1] else size[2]
+    validMin <- is.finite(minSize) && minSize >= 0 && minSize == floor(minSize)
+    validMax <- (
+      is.finite(maxSize) && maxSize >= 0 && maxSize == floor(maxSize)
+    ) || (is.infinite(maxSize) && maxSize > 0)
+    validOrder <- maxSize >= minSize
+    valid <- validMin && validMax && validOrder
+  } else {
+    valid <- FALSE
+  }
+
+  if (!valid) {
+    cli::cli_abort(
+      paste0(
+        "`{nm}` must be a non-negative integer or a two-element range with a ",
+        "finite non-negative integer minimum and a maximum no smaller than ",
+        "the minimum. The maximum can be `Inf`."
+      )
+    )
+  }
+  return(size)
+}
+sizeBounds <- function(size) {
+  if (base::length(size) == 1) {
+    return(c(size, size))
+  }
+  return(size)
+}
+sizeRequirement <- function(size, unit) {
+  bounds <- sizeBounds(size)
+  minSize <- bounds[1]
+  maxSize <- bounds[2]
+
+  if (minSize == maxSize) {
+    if (unit == "length") {
+      return(paste("length", minSize))
+    }
+    unit <- if (minSize == 1) sub("s$", "", unit) else unit
+    return(paste("exactly", minSize, unit))
+  }
+  if (unit == "length") {
+    if (minSize == 0 && is.infinite(maxSize)) {
+      return("any length")
+    }
+    if (is.infinite(maxSize)) {
+      return(paste("length at least", minSize))
+    }
+    if (minSize == 0) {
+      return(paste("length at most", maxSize))
+    }
+    return(paste("length between", minSize, "and", maxSize))
+  }
+  if (minSize == 0 && is.infinite(maxSize)) {
+    return(paste("any number of", unit))
+  }
+  if (is.infinite(maxSize)) {
+    unit <- if (minSize == 1) sub("s$", "", unit) else unit
+    return(paste("at least", minSize, unit))
+  }
+  if (minSize == 0) {
+    unit <- if (maxSize == 1) sub("s$", "", unit) else unit
+    return(paste("at most", maxSize, unit))
+  }
+  return(paste("between", minSize, "and", maxSize, unit))
 }
 appendNoNa <- function(x) {
   x$value_no_na <- x$value[!is.na(x$value)]
@@ -535,9 +646,16 @@ checkLength <- function(x, length) {
     return(x)
   }
   len <- base::length(x$value)
-  if (!is.null(length) && len != length) {
+  if (!is.null(length)) {
+    bounds <- sizeBounds(length)
+  } else {
+    return(x)
+  }
+  if (len < bounds[1] || len > bounds[2]) {
     x$continue <- FALSE
-    x$error <- paste0("has length ", len, " but must have length {length}")
+    x$error <- paste0(
+      "has length ", len, " but must have ", sizeRequirement(length, "length")
+    )
   }
   return(x)
 }
@@ -560,7 +678,10 @@ checkNamed <- function(x, named) {
   if (!x$continue) {
     return(x)
   }
-  if (named && length(names(x$value)[names(x$value) != ""]) != length(x$value)) {
+  nms <- names(x$value)
+  if (named && (
+    length(nms) != length(x$value) || anyNA(nms) || any(nms == "")
+  )) {
     x$continue <- FALSE
     x$error <- "must be named"
   }
@@ -608,6 +729,17 @@ checkClass <- function(x, class, all = FALSE, extra = TRUE) {
         cli::cli_text() |>
         cli::cli_fmt()
     }
+  }
+  return(x)
+}
+checkTable <- function(x) {
+  if (!x$continue) {
+    return(x)
+  }
+  numberColumns <- tryCatch(ncol(x$value), error = function(e) NULL)
+  if (is.null(numberColumns) || length(numberColumns) != 1 || is.na(numberColumns)) {
+    x$continue <- FALSE
+    x$error <- "is not a table"
   }
   return(x)
 }
@@ -702,10 +834,13 @@ checkNumberColumns <- function(x, numberColumns) {
     return(x)
   }
   if (!is.null(numberColumns)) {
-    if (ncol(x$value) != numberColumns) {
+    columns <- ncol(x$value)
+    bounds <- sizeBounds(numberColumns)
+    if (columns < bounds[1] || columns > bounds[2]) {
       x$continue <- FALSE
-      x$error <- paste(
-        "must have", numberColumns, "columns, but has", ncol(x$value)
+      x$error <- paste0(
+        "must have ", sizeRequirement(numberColumns, "columns"),
+        ", but has ", columns
       )
     }
   }
@@ -716,11 +851,18 @@ checkNumberRows <- function(x, numberRows) {
     return(x)
   }
   if (!is.null(numberRows)) {
-    if (nrow(x$value) != numberRows) {
+    rows <- tryCatch(nrow(x$value), error = function(e) NULL)
+    if (is.null(rows) || length(rows) != 1 || is.na(rows)) {
       x$continue <- FALSE
-      x$error <- paste(
-        "must have", numberRows, "rows, but has", nrow(x$value)
-      )
+      x$error <- "can not determine the number of rows"
+    } else {
+      bounds <- sizeBounds(numberRows)
+      if (rows < bounds[1] || rows > bounds[2]) {
+        x$continue <- FALSE
+        x$error <- paste0(
+          "must have ", sizeRequirement(numberRows, "rows"), ", but has ", rows
+        )
+      }
     }
   }
   return(x)
@@ -847,17 +989,25 @@ errorMessage <- function(nm,
     msg <- paste0(
       c(
         "`{nm}` must be {object}",
-        if (!is.null(length)) "with length = {length}",
+        if (!is.null(length)) paste("with", sizeRequirement(length, "length")),
         if (isFALSE(na)) "it can not contain NA",
         if (isTRUE(named)) "it has to be named",
         if (isTRUE(unique)) "it has to contain unique elements",
         if (isFALSE(null)) "it can not be NULL",
-        if (isFALSE(empty)) "it can not be empty",
+        if (
+          isFALSE(empty) &&
+            !((!is.null(length) && sizeBounds(length)[1] > 0) ||
+              (!is.null(numberRows) && sizeBounds(numberRows)[1] > 0))
+        ) "it can not be empty",
         if (!is.infinite(min)) "greater or equal to {min}",
         if (!is.infinite(max)) "smaller or equal to {max}",
         if (minNumCharacter > 0) "with at least {minNumCharacter} character per element",
-        if (is.numeric(numberColumns)) "with exactly {numberColumns} columns",
-        if (is.numeric(numberRows)) "with exactly {numberRows} rows",
+        if (!is.null(numberColumns)) {
+          paste("with", sizeRequirement(numberColumns, "columns"))
+        },
+        if (!is.null(numberRows)) {
+          paste("with", sizeRequirement(numberRows, "rows"))
+        },
         if (is.character(columns) && length(columns) > 0) "must contain {columns} as columns",
         if (isFALSE(allowExtraColumns)) "no extra columns are allowed",
         if (isTRUE(distinct)) "rows must be unique"

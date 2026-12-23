@@ -16,14 +16,15 @@ assertTrue(
 \arguments{
 \item{x}{Expression to check.}
 
-\item{null}{Whether it can be NULL.}
+\item{null}{Whether it can be \code{NULL}.}
 
-\item{empty}{Whether it can be empty.}
+\item{empty}{Whether zero elements or rows are allowed. If \code{FALSE} and no
+size constraint is supplied, at least one element or row is required.}
 
 \item{nm}{Name to use in error messages. Defaults to the expression supplied
 to \code{x}.}
 
-\item{call}{Call argument that will be passed to \code{cli}.}
+\item{call}{Call argument passed to \code{cli} functions.}
 
 \item{msg}{Custom error message.}
 }
